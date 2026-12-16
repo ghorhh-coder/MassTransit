@@ -20,19 +20,19 @@ namespace MassTransit.Internals
                 .Split('&')
                 .Select(x =>
                 {
-                    var values = x.Split(new[] { '=' }, 2);
-                    if (values.Length == 2)
+                    var separator = x.IndexOf('=');
+                    if (separator >= 0)
                     {
                         return new
                         {
-                            Key = values[0],
-                            Value = values[1]
+                            Key = x.Substring(0, separator),
+                            Value = x.Substring(separator + 1)
                         };
                     }
 
                     return new
                     {
-                        Key = values[0],
+                        Key = x,
                         Value = ""
                     };
                 })
@@ -122,8 +122,13 @@ namespace MassTransit.Internals
             if (string.IsNullOrWhiteSpace(query))
                 yield break;
 
-            foreach (var element in query!.Split('&').Select(x => x.Split(new[] { '=' }, 2))
-                         .Select(x => (x.First().ToLowerInvariant(), x.Skip(1).FirstOrDefault())))
+            foreach (var element in query!.Split('&').Select(x =>
+                     {
+                         var separator = x.IndexOf('=');
+                         return separator >= 0
+                             ? (x.Substring(0, separator).ToLowerInvariant(), (string?)x.Substring(separator + 1))
+                             : (x.ToLowerInvariant(), (string?)null);
+                     }))
                 yield return element;
         }
     }
